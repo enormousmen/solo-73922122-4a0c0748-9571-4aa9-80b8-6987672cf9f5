@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}巡检归档 · 运行列表{% endblock %}
+{% block body %}
+<div class="card">
+  <h1>发起一次巡检</h1>
+  <form method="post" action="{{ url_for('create_run') }}">
+    <div class="row">
+      <div>
+        <label for="outcome">主进程结果</label>
+        <select id="outcome" name="outcome">
+          <option value="ok">成功（退出码 0）</option>
+          <option value="fail">失败（退出码 17）</option>
+        </select>
+      </div>
+    </div>
+    <div class="check"><input type="checkbox" id="hold_helper" name="hold_helper">
+      <label for="hold_helper" style="margin:0">暂扣辅助进程末行（需手动放行）</label></div>
+    <div class="check"><input type="checkbox" id="simulate_fail" name="simulate_fail">
+      <label for="simulate_fail" style="margin:0">模拟归档写盘失败</label></div>
+    <div class="actions"><button type="submit">运行固定 Python 样例</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>历史运行（数据卷持久化）</h2>
+  {% if not runs %}
+    <p class="muted">暂无运行记录。</p>
+  {% else %}
+  <table>
+    <thead><tr><th>运行 ID</th><th>状态</th><th>退出码</th><th>主进程</th><th>末行暂扣</th><th>创建时间</th><th></th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr>
+        <td><code>{{ r.run_id }}</code></td>
+        <td><span class="badge s-{{ r.state }}">{{ r.state }}</span></td>
+        <td>{% if r.exit_code is not none %}{{ r.exit_code }}{% else %}<span class="muted">未退出</span>{% endif %}</td>
+        <td>{{ r.outcome }}</td>
+        <td>{% if r.hold_helper %}是{% else %}否{% endif %}</td>
+        <td class="muted">{{ r.created_at }}</td>
+        <td><a class="btn secondary" href="{{ url_for('show_run', run_id=r.run_id) }}">详情</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

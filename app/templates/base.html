@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}巡检归档{% endblock %}</title>
+  <style>
+    :root { --bg:#f6f7f9; --card:#fff; --line:#d9dde3; --ink:#1f2933;
+            --muted:#66707a; --ok:#1a7f37; --warn:#b35900; --err:#b42318; --blue:#0b5fff; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+           background:var(--bg); color:var(--ink); }
+    header { background:#10243e; color:#fff; padding:14px 24px; }
+    header a { color:#cfe0ff; text-decoration:none; }
+    main { max-width:1080px; margin:24px auto; padding:0 16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+            padding:18px 20px; margin-bottom:18px; }
+    h1 { font-size:20px; margin:0 0 12px; }
+    h2 { font-size:16px; margin:0 0 10px; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; }
+    .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+    .s-running,.s-exited { background:#fff3d6; color:var(--warn); }
+    .s-collected { background:#e8f1ff; color:var(--blue); }
+    .s-archived { background:#dcf3e3; color:var(--ok); }
+    .s-archive_failed { background:#fde3e1; color:var(--err); }
+    .s-interrupted { background:#eceff3; color:var(--muted); }
+    label { display:block; font-size:13px; color:var(--muted); margin:8px 0 4px; }
+    select, input[type=text] { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font-size:14px; }
+    button, .btn { display:inline-block; border:0; border-radius:6px; padding:8px 14px; font-size:14px;
+            cursor:pointer; background:var(--blue); color:#fff; text-decoration:none; }
+    button.secondary, .btn.secondary { background:#eef1f5; color:var(--ink); border:1px solid var(--line); }
+    button.danger { background:var(--err); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .row { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+    .row > div { flex:1 1 220px; }
+    .check { display:flex; align-items:center; gap:8px; margin-top:18px; }
+    .check input { width:auto; }
+    pre { background:#0d1b2a; color:#d7e3f4; padding:12px; border-radius:8px;
+          font-size:12.5px; line-height:1.5; max-height:320px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+    .kv { display:grid; grid-template-columns:160px 1fr; gap:6px 14px; font-size:14px; }
+    .kv .k { color:var(--muted); }
+    .flash { padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:14px; }
+    .flash.ok { background:#dcf3e3; color:var(--ok); }
+    .flash.error { background:#fde3e1; color:var(--err); }
+    .muted { color:var(--muted); font-size:13px; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+    code { background:#eef1f5; padding:1px 5px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <header><strong>巡检归档台</strong> &nbsp; <a href="{{ url_for('index') }}">运行列表</a></header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# 本地虚拟环境与数据
+.venv/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tmp

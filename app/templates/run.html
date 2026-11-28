@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}运行 {{ meta.run_id }}{% endblock %}
+{% block body %}
+<div class="card" id="summary">
+  <h1>运行 <code>{{ meta.run_id }}</code></h1>
+  <div class="kv">
+    <div class="k">状态</div><div><span class="badge s-{{ meta.state }}" id="state-badge">{{ meta.state }}</span></div>
+    <div class="k">主进程退出码</div>
+    <div id="exit-code">
+      {% if meta.exit_code is not none %}
+        <strong>{{ meta.exit_code }}</strong>（主进程一退出即记录真实退出码）
+      {% else %}<span class="muted">主进程尚未退出</span>{% endif %}
+    </div>
+    <div class="k">主进程结果选项</div><div>{{ meta.outcome }}</div>
+    <div class="k">stdout 收齐</div><div id="stdout-eof">{{ "是" if meta.stdout_eof else "否（EOF 未到）" }}</div>
+    <div class="k">stderr 收齐</div><div id="stderr-eof">{{ "是" if meta.stderr_eof else "否（EOF 未到）" }}</div>
+    <div class="k">归档失败模拟</div><div id="sim-flag">{{ "开启" if meta.simulate_archive_failure else "关闭" }}</div>
+    <div class="k">归档错误</div><div id="archive-error">{{ meta.archive_error or "—" }}</div>
+    <div class="k">创建 / 更新</div><div class="muted">{{ meta.created_at }} / <span id="updated-at">{{ meta.updated_at }}</span></div>
+  </div>
+
+  <div class="actions">
+    {% if meta.hold_helper and meta.state in ('running','exited') %}
+      <form method="post" action="{{ url_for('release', run_id=meta.run_id) }}">
+        <button type="submit">放行辅助进程末行</button>
+      </form>
+    {% endif %}
+
+    {% if meta.state in ('collected','archive_failed') %}
+      <form method="post" action="{{ url_for('retry', run_id=meta.run_id) }}">
+        <button type="submit">重试归档（不重跑命令）</button>
+      </form>
+    {% endif %}
+
+    {% if meta.simulate_archive_failure %}
+      <form method="post" action="{{ url_for('simulate_failure', run_id=meta.run_id) }}">
+        <input type="hidden" name="enabled" value="false">
+        <button type="submit" class="secondary">关闭失败模拟</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('simulate_failure', run_id=meta.run_id) }}">
+        <input type="hidden" name="enabled" value="true">
+        <button type="submit" class="secondary">开启失败模拟</button>
+      </form>
+    {% endif %}
+
+    {% if meta.state == 'archived' %}
+      <a class="btn" href="{{ url_for('download', run_id=meta.run_id) }}">下载归档 tar.gz</a>
+    {% else %}
+      <button class="secondary" disabled title="仅归档成功后开放下载">下载未开放</button>
+    {% endif %}
+  </div>
+  <p class="muted" style="margin-top:10px">
+    下载仅在 stdout/stderr 均收齐且归档成功后开放；归档失败时只保留退出码与原始输出，半成品不可下载。
+  </p>
+</div>
+
+<div class="card">
+  <h2>stdout（实时落盘）</h2>
+  <pre id="stdout">{{ stdout }}</pre>
+</div>
+<div class="card">
+  <h2>stderr（实时落盘）</h2>
+  <pre id="stderr">{{ stderr }}</pre>
+</div>
+
+<script>
+// 简单轮询：状态变化时整页刷新（保留操作按钮的最新可用性），终态停止轮询。
+const TERMINAL = new Set(["archived", "archive_failed", "interrupted"]);
+async function poll() {
+  try {
+    const resp = await fetch("{{ url_for('run_json', run_id=meta.run_id) }}", {cache:"no-store"});
+    if (!resp.ok) return;
+    const m = await resp.json();
+    const badge = document.getElementById("state-badge");
+    if (badge.textContent !== m.state) { location.reload(); return; }
+    if (TERMINAL.has(m.state)) { return; }
+  } catch (e) { /* 网络抖动忽略，下一轮再试 */ }
+  setTimeout(poll, 1000);
+}
+{% if meta.state not in ('archived','archive_failed','interrupted') %}
+setTimeout(poll, 1000);
+{% endif %}
+</script>
+{% endblock %}

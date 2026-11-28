@@ -1,0 +1,17 @@
+services:
+  inspect-archive:
+    build: .
+    image: inspect-archive:latest
+    container_name: inspect-archive
+    ports:
+      - "8000:8000"
+    environment:
+      INSPECT_DATA_DIR: /data
+      INSPECT_SECRET_KEY: change-me-in-production
+    volumes:
+      # 同一数据卷：重启/重建容器后输出、元数据、归档仍在，可重试归档。
+      - inspect-data:/data
+    restart: unless-stopped
+
+volumes:
+  inspect-data:
