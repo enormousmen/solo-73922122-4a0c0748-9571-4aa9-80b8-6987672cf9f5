@@ -15,6 +15,10 @@
     </div>
     <div class="check"><input type="checkbox" id="hold_helper" name="hold_helper">
       <label for="hold_helper" style="margin:0">暂扣辅助进程末行（需手动放行）</label></div>
+    <div class="check"><input type="checkbox" id="close_helper_stderr" name="close_helper_stderr">
+      <label for="close_helper_stderr" style="margin:0">辅助进程先关 stderr（两路输出独立诊断：stderr 先收尾，stdout 仍持有写端）</label></div>
+    <div class="check"><input type="checkbox" id="detain_last_line" name="detain_last_line">
+      <label for="detain_last_line" style="margin:0">暂扣末行落盘（写端全关后末行停在读取侧，恢复前不可下载）</label></div>
     <div class="check"><input type="checkbox" id="simulate_fail" name="simulate_fail">
       <label for="simulate_fail" style="margin:0">模拟归档写盘失败</label></div>
     <div class="actions"><button type="submit">运行固定 Python 样例</button></div>

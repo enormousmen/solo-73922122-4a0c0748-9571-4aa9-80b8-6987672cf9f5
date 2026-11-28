@@ -14,6 +14,16 @@
     <div class="k">主进程结果选项</div><div>{{ meta.outcome }}</div>
     <div class="k">stdout 收齐</div><div id="stdout-eof">{{ "是" if meta.stdout_eof else "否（EOF 未到）" }}</div>
     <div class="k">stderr 收齐</div><div id="stderr-eof">{{ "是" if meta.stderr_eof else "否（EOF 未到）" }}</div>
+    <div class="k">stdout 写端诊断</div>
+    <div id="diag-stdout">
+      <span class="badge d-{{ diag.stdout.status }}">{{ diag.stdout.label }}</span>
+      <span class="muted diag-detail">{{ diag.stdout.detail }}</span>
+    </div>
+    <div class="k">stderr 写端诊断</div>
+    <div id="diag-stderr">
+      <span class="badge d-{{ diag.stderr.status }}">{{ diag.stderr.label }}</span>
+      <span class="muted diag-detail">{{ diag.stderr.detail }}</span>
+    </div>
     <div class="k">归档失败模拟</div><div id="sim-flag">{{ "开启" if meta.simulate_archive_failure else "关闭" }}</div>
     <div class="k">归档错误</div><div id="archive-error">{{ meta.archive_error or "—" }}</div>
     <div class="k">创建 / 更新</div><div class="muted">{{ meta.created_at }} / <span id="updated-at">{{ meta.updated_at }}</span></div>
@@ -23,6 +33,12 @@
     {% if meta.hold_helper and meta.state in ('running','exited') %}
       <form method="post" action="{{ url_for('release', run_id=meta.run_id) }}">
         <button type="submit">放行辅助进程末行</button>
+      </form>
+    {% endif %}
+
+    {% if meta.detain_last_line and meta.state in ('running','exited') %}
+      <form method="post" action="{{ url_for('resume', run_id=meta.run_id) }}">
+        <button type="submit">恢复末行落盘</button>
       </form>
     {% endif %}
 
@@ -56,17 +72,39 @@
 </div>
 
 <div class="card">
-  <h2>stdout（实时落盘）</h2>
+  <h2>stdout（实时落盘）
+    <span class="badge d-{{ diag.stdout.status }}" id="badge-diag-stdout">{{ diag.stdout.label }}</span>
+    <span class="muted diag-detail" id="detail-diag-stdout">{{ diag.stdout.detail }}</span>
+  </h2>
   <pre id="stdout">{{ stdout }}</pre>
 </div>
 <div class="card">
-  <h2>stderr（实时落盘）</h2>
+  <h2>stderr（实时落盘）
+    <span class="badge d-{{ diag.stderr.status }}" id="badge-diag-stderr">{{ diag.stderr.label }}</span>
+    <span class="muted diag-detail" id="detail-diag-stderr">{{ diag.stderr.detail }}</span>
+  </h2>
   <pre id="stderr">{{ stderr }}</pre>
 </div>
 
 <script>
 // 简单轮询：状态变化时整页刷新（保留操作按钮的最新可用性），终态停止轮询。
+// 状态未变时原地更新两路写端诊断徽标，避免频繁整页刷新。
 const TERMINAL = new Set(["archived", "archive_failed", "interrupted"]);
+function renderDiag(which, d) {
+  const badge = document.getElementById("badge-diag-" + which);
+  const detail = document.getElementById("detail-diag-" + which);
+  const summary = document.getElementById("diag-" + which);
+  badge.className = "badge d-" + d.status;
+  badge.textContent = d.label;
+  detail.textContent = d.detail;
+  if (summary) {
+    const b = summary.querySelector(".badge");
+    const t = summary.querySelector(".diag-detail");
+    b.className = "badge d-" + d.status;
+    b.textContent = d.label;
+    t.textContent = d.detail;
+  }
+}
 async function poll() {
   try {
     const resp = await fetch("{{ url_for('run_json', run_id=meta.run_id) }}", {cache:"no-store"});
@@ -74,6 +112,10 @@ async function poll() {
     const m = await resp.json();
     const badge = document.getElementById("state-badge");
     if (badge.textContent !== m.state) { location.reload(); return; }
+    if (m.diagnostics) {
+      renderDiag("stdout", m.diagnostics.stdout);
+      renderDiag("stderr", m.diagnostics.stderr);
+    }
     if (TERMINAL.has(m.state)) { return; }
   } catch (e) { /* 网络抖动忽略，下一轮再试 */ }
   setTimeout(poll, 1000);
